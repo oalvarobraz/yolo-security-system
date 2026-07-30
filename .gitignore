@@ -1,0 +1,29 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.pyc
+*$py.class
+
+# Environments
+venv/
+.venv/
+env/
+ENV/
+
+# Weights & Models
+models/*.pt
+models/*.onnx
+models/*.engine
+models/*_openvino_model/
+
+# Logs & Capturas temporárias
+logs/*.log
+screenshots/*.jpg
+
+# PlatformIO & IDEs
+.pio/
+.vscode/
+.idea/
+
+# OS generated files
+.DS_Store
+Thumbs.db
