@@ -1,36 +1,36 @@
-# Robô Sentinela Inteligente - Visão Computacional em Tempo Real com YOLOv8 e Arduino
+# Smart Sentinel Robot - Real-Time Computer Vision with YOLOv8 and Arduino
 
-Um sistema de monitoramento de segurança industrial de alta performance e baixa latência desenvolvido em Python, OpenCV, YOLOv8 (Ultralytics) e Arduino C++.
-
----
-
-## 📋 Sumário
-1. [Visão Geral e Arquitetura](#-visão-geral-e-arquitetura)
-2. [Estrutura do Projeto](#-estrutura-do-projeto)
-3. [Especificação da Comunicação Serial](#-especificação-da-comunicação-serial)
-4. [Requisitos do Sistema](#-requisitos-do-sistema)
-5. [Instalação e Configuração (Ubuntu Linux)](#-instalação-e-configuração-ubuntu-linux)
-6. [Firmware Arduino (Hardware)](#-firmware-arduino-hardware)
-7. [Como Executar](#-como-executar)
-8. [Estrutura dos Módulos Python](#-estrutura-dos-módulos-python)
-9. [Plano de Otimização e Escalabilidade](#-plano-de-otimização-e-escalabilidade)
+A high-performance, low-latency industrial security monitoring system built with Python, OpenCV, YOLOv8 (Ultralytics) and Arduino C++.
 
 ---
 
-## 🏛 Visão Geral e Arquitetura
+## 📋 Table of Contents
+1. [Overview and Architecture](#-overview-and-architecture)
+2. [Project Structure](#-project-structure)
+3. [Serial Communication Specification](#-serial-communication-specification)
+4. [System Requirements](#-system-requirements)
+5. [Installation and Setup (Ubuntu Linux)](#-installation-and-setup-ubuntu-linux)
+6. [Arduino Firmware (Hardware)](#-arduino-firmware-hardware)
+7. [How to Run](#-how-to-run)
+8. [Python Module Structure](#-python-module-structure)
+9. [Optimization and Scalability Plan](#-optimization-and-scalability-plan)
 
-O **Robô Sentinela Inteligente** realiza vigilância contínua através da captura de frames via OpenCV, inferência de redes neurais profundas em tempo real com YOLOv8, filtragem seletiva de classes COCO de alta prioridade (`person` e `cell phone`), e acionamento de alertas por atuadores físicos gerenciados por um microcontrolador Arduino Uno/Nano.
+---
+
+## 🏛 Overview and Architecture
+
+The **Smart Sentinel Robot** performs continuous surveillance by capturing frames via OpenCV, running real-time deep neural network inference with YOLOv8, selectively filtering high-priority COCO classes (`person` and `cell phone`), and triggering alerts through physical actuators managed by an Arduino Uno/Nano microcontroller.
 
 ```
 +------------------+     BGR Frame      +------------------+
-|  Câmera USB /    | -----------------> |  OpenCV Capture  |
+|  USB Camera /    | -----------------> |  OpenCV Capture  |
 |  Stream RTSP     |                    | (cv2.VideoCapture|
 +------------------+                    +------------------+
                                                  |
                                                  v
 +------------------+   Filtered Bounding+------------------+
-|  Gerenciador de  | <----------------- |   YOLOv8 Engine  |
-|  Alarme / Debounce|     Boxes & Conf   | (Ultralytics)    |
+|  Alarm Manager / | <----------------- |   YOLOv8 Engine  |
+|  Debounce        |     Boxes & Conf   | (Ultralytics)    |
 +------------------+                    +------------------+
          |
          | Event Trigger (A1 / A0 - State Change Only)
@@ -42,112 +42,112 @@ O **Robô Sentinela Inteligente** realiza vigilância contínua através da capt
                                                  |
                                                  v
                                         +------------------+
-                                        | LED Pisca-Pisca  |
-                                        | + Sirene Buzzer  |
+                                        | Blinking LED     |
+                                        | + Buzzer Siren   |
                                         +------------------+
 ```
 
 ---
 
-## 📁 Estrutura do Projeto
+## 📁 Project Structure
 
 ```
 yolo-security-system/
-├── main.py                # Orquestrador do loop de captura, inferência e alarme
-├── detector.py            # Encapsulamento da inferência YOLOv8 e filtragem de classes
-├── serial_controller.py   # Controlador Serial robusto com State-Tracker e Fallback Mock
-├── config.py              # Parâmetros centralizados (Dataclasses PEP8)
-├── utils.py               # Renderizador gráfico (Overlay GUI) e logging
-├── requirements.txt       # Dependências de bibliotecas Python
-├── models/                # Armazenamento de pesos do YOLOv8 (.pt)
+├── main.py                # Orchestrator of the capture, inference and alarm loop
+├── detector.py            # Encapsulation of YOLOv8 inference and class filtering
+├── serial_controller.py   # Robust Serial controller with State-Tracker and Mock Fallback
+├── config.py              # Centralized parameters (PEP8 Dataclasses)
+├── utils.py               # Graphics renderer (Overlay GUI) and logging
+├── requirements.txt       # Python library dependencies
+├── models/                # YOLOv8 weights storage (.pt)
 │   └── yolov8n.pt
-├── arduino/               # Código-fonte para a placa Arduino
+├── arduino/               # Source code for the Arduino board
 │   └── sentinel.ino
-├── logs/                  # Histórico de logs de auditoria (.log)
-├── screenshots/           # Capturas de tela de eventos de intrusão (.jpg)
-└── README.md              # Documentação completa
+├── logs/                  # Audit log history (.log)
+├── screenshots/           # Screenshots of intrusion events (.jpg)
+└── README.md              # Complete documentation
 ```
 
 ---
 
-## 🔌 Especificação da Comunicação Serial
+## 🔌 Serial Communication Specification
 
-Para evitar o estouro de buffer (Buffer Overflow) e sobrecarga da UART na porta serial do Arduino, utilizou-se o **Padrão de Transição de Estado Orientado a Eventos** (Event-Driven State Transition).
+To avoid Buffer Overflow and UART overload on the Arduino's serial port, the **Event-Driven State Transition** pattern was used.
 
-### Protocolo:
-- **`A1\n`**: Ativa Alarme. Transmitido **apenas uma vez** na transição `SEGURO -> ALARME`.
-- **`A0\n`**: Desativa Alarme. Transmitido **apenas uma vez** na transição `ALARME -> SEGURO`.
-- **`ACK`**: Confirmação retornada pelo Arduino no monitor Serial.
+### Protocol:
+- **`A1\n`**: Activates the Alarm. Sent **only once** on the `SEGURO -> ALARME` transition.
+- **`A0\n`**: Deactivates the Alarm. Sent **only once** on the `ALARME -> SEGURO` transition.
+- **`ACK`**: Acknowledgment returned by the Arduino on the Serial monitor.
 
 ---
 
-## ⚙️ Requisitos do Sistema
+## ⚙️ System Requirements
 
-- **OS**: Ubuntu Linux 20.04 / 22.04 LTS (ou superior)
+- **OS**: Ubuntu Linux 20.04 / 22.04 LTS (or later)
 - **Python**: 3.9 - 3.11
-- **Hardware Recomendado**:
-  - Processador Intel i5/i7 ou AMD Ryzen (ou NVIDIA Jetson / Raspberry Pi 4/5)
-  - Câmera USB Webcam ou Câmera IP RTSP
-  - Arduino Uno ou Nano
-  - LED Vermelho, Resistor 220Ω, Buzzer Ativo/Passivo 5V, Protoboard e Jumper Wires.
+- **Recommended Hardware**:
+  - Intel i5/i7 or AMD Ryzen processor (or NVIDIA Jetson / Raspberry Pi 4/5)
+  - USB Webcam or RTSP IP Camera
+  - Arduino Uno or Nano
+  - Red LED, 220Ω Resistor, 5V Active/Passive Buzzer, Breadboard and Jumper Wires.
 
 ---
 
-## 🚀 Instalação e Configuração (Ubuntu Linux)
+## 🚀 Installation and Setup (Ubuntu Linux)
 
-### 1. Clonar repositório e criar ambiente virtual
+### 1. Clone the repository and create a virtual environment
 ```bash
 cd /media/alvaro/HD1/yolo-security-system
 python3 -m venv venv
 source venv/bin/venv/activate
 ```
 
-### 2. Instalar dependências Python
+### 2. Install Python dependencies
 ```bash
 pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### 3. Configurar permissões da porta Serial no Linux
-No Ubuntu Linux, o usuário precisa pertencer ao grupo `dialout` para acessar a porta `/dev/ttyACM0` ou `/dev/ttyUSB0`:
+### 3. Configure Serial port permissions on Linux
+On Ubuntu Linux, the user must belong to the `dialout` group to access the `/dev/ttyACM0` or `/dev/ttyUSB0` port:
 ```bash
 sudo usermod -a -G dialout $USER
 ```
-*(Após o comando, faça logoff e login novamente).*
+*(After running the command, log out and log back in).*
 
 ---
 
-## 🎛 Firmware Arduino (Hardware)
+## 🎛 Arduino Firmware (Hardware)
 
-### Montagem do Circuito:
-- **LED Vermelho**: Anodo (+) no **Pino 13** do Arduino (com resistor 220Ω em série), Catodo (-) no **GND**.
-- **Buzzer**: Terminal positivo (+) no **Pino 9** (PWM) do Arduino, Terminal negativo (-) no **GND**.
+### Circuit Assembly:
+- **Red LED**: Anode (+) on Arduino **Pin 13** (with a 220Ω resistor in series), Cathode (-) on **GND**.
+- **Buzzer**: Positive terminal (+) on Arduino **Pin 9** (PWM), negative terminal (-) on **GND**.
 
-### Upload do Código:
-1. Abra a IDE do Arduino (`arduino` ou `arduino-cli`).
-2. Abra o arquivo `arduino/sentinel.ino`.
-3. Selecione a placa **Arduino Uno** (ou Nano) e a porta `/dev/ttyACM0`.
-4. Faça o Upload.
+### Uploading the Code:
+1. Open the Arduino IDE (`arduino` or `arduino-cli`).
+2. Open the `arduino/sentinel.ino` file.
+3. Select the **Arduino Uno** (or Nano) board and the `/dev/ttyACM0` port.
+4. Upload.
 
 ---
 
-## 🏃 Como Executar
+## 🏃 How to Run
 
-Com o ambiente virtual ativado e a câmera conectada:
+With the virtual environment activated and the camera connected:
 
 ```bash
 python main.py
 ```
 
-*Nota: Caso o Arduino não esteja conectado, o sistema detectará a indisponibilidade serial e entrará automaticamente em **MODO MOCK** (Simulação Serial), permitindo testes sem hardware físico.*
+*Note: If the Arduino is not connected, the system will detect that the serial port is unavailable and automatically switch to **MOCK MODE** (Serial Simulation), allowing tests without physical hardware.*
 
-Para encerrar a aplicação, pressione a tecla **`q`** ou **`ESC`** na janela de exibição de vídeo, ou envie um sinal `Ctrl+C` no terminal.
+To exit the application, press the **`q`** or **`ESC`** key in the video window, or send a `Ctrl+C` signal in the terminal.
 
 ---
 
-## 📡 Otimização e Escalabilidade Futura
+## 📡 Future Optimization and Scalability
 
-O Robô Sentinela foi projetado com desacoplamento arquitetural (Separation of Concerns):
-- **MQTT / IoT Broker**: Integração fácil no `main.py` para publicar mensagens de alarme para Home Assistant ou AWS IoT Core.
-- **Notificação Telegram / WhatsApp**: Envio automático da imagem salva em `screenshots/` via Bot do Telegram quando um evento `A1` for registrado.
-- **Processamento Edge com TensorRT / OpenVINO**: Exportação do modelo YOLOv8 (`yolov8n.onnx` ou `yolov8n.engine`) para rodar a 60+ FPS em dispositivos embarcados como NVIDIA Jetson Nano/Orin.
+The Sentinel Robot was designed with architectural decoupling (Separation of Concerns):
+- **MQTT / IoT Broker**: Easy integration in `main.py` to publish alarm messages to Home Assistant or AWS IoT Core.
+- **Telegram / WhatsApp Notification**: Automatic sending of the image saved in `screenshots/` via a Telegram Bot when an `A1` event is recorded.
+- **Edge Processing with TensorRT / OpenVINO**: Export of the YOLOv8 model (`yolov8n.onnx` or `yolov8n.engine`) to run at 60+ FPS on embedded devices such as NVIDIA Jetson Nano/Orin.
