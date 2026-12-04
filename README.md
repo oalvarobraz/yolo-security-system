@@ -12,8 +12,7 @@ A high-performance, low-latency industrial security monitoring system built with
 5. [Installation and Setup (Ubuntu Linux)](#-installation-and-setup-ubuntu-linux)
 6. [Arduino Firmware (Hardware)](#-arduino-firmware-hardware)
 7. [How to Run](#-how-to-run)
-8. [Python Module Structure](#-python-module-structure)
-9. [Optimization and Scalability Plan](#-optimization-and-scalability-plan)
+8. [Future Optimization and Scalability](#-future-optimization-and-scalability)
 
 ---
 
@@ -97,9 +96,10 @@ To avoid Buffer Overflow and UART overload on the Arduino's serial port, the **E
 
 ### 1. Clone the repository and create a virtual environment
 ```bash
-cd /media/alvaro/HD1/yolo-security-system
+git clone https://github.com/oalvarobraz/yolo-security-system.git
+cd yolo-security-system
 python3 -m venv venv
-source venv/bin/venv/activate
+source venv/bin/activate
 ```
 
 ### 2. Install Python dependencies
